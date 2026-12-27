@@ -1,0 +1,48 @@
+# Database Schema Documentation (Phase 0.4 — Integrity Hardened)
+
+**Status:** Implemented as SQLAlchemy 2 ORM models + Alembic revisions `20261222_0001` (initial 14 tables) and `20261222_0002` (Subphase 2.1 `payload_hash` binding & reconciliation metadata). **NOT applied to any live Supabase/PostgreSQL database yet.**  
+**Source of truth:** [ARCHITECTURE.md](../ARCHITECTURE.md) §8.
+
+All timestamps use `TIMESTAMPTZ` (timezone-aware UTC). Primary keys use `UUID`. Approved status/enum fields are enforced via PostgreSQL `CHECK` constraints matching [backend/app/models/enums.py](../backend/app/models/enums.py).
+
+Optional future table **`brands`** is intentionally excluded in Phase 0.4 (14 approved pilot tables only).
+
+---
+
+## 1. Table Inventory & Constraints
+
+| # | Table | Purpose | PK | Foreign Keys | Unique & Partial Unique Constraints | Key Indexes | PII / Protection Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `tenants` | Org/sandbox isolation & TMS key ref | `id` | — | `UNIQUE (name)` | — | `tms_api_key_ref` secret ref only; `CHECK rate_limit_rpm > 0` |
+| 2 | `customer_suppressions` | Tenant-scoped permanent `STOP` blocklist | `id` | `tenant_id → tenants.id` | **`UNIQUE (tenant_id, phone_hash)`**, `UNIQUE (tenant_id, id)` | *(redundant non-unique index removed; backed by unique constraint)* | Hashed phone only; indefinite legal retention |
+| 3 | `shipments` | Shipment snapshot per tenant + AWB | `id` | `tenant_id → tenants.id` | **`UNIQUE (tenant_id, awb)`**, `UNIQUE (tenant_id, id)` | `(tenant_id, brand_name)`, `(tenant_id, customer_phone_hash)` | Encrypted phone/address fields; hash for lookup |
+| 4 | `ndr_events` | Immutable ingested NDR events | `id` | `tenant_id → tenants.id`, **`(tenant_id, shipment_id) → shipments(tenant_id, id)`** | **`UNIQUE (tenant_id, ndr_id)`**, `UNIQUE (tenant_id, id)`, **`UNIQUE (tenant_id, shipment_id, id)`** | `(tenant_id, reason_code)`, `attempted_at` | Non-PII metadata + `items_json` |
+| 5 | `conversations` | 1:1 thread per NDR (incl. eval isolation) | `id` | `tenant_id → tenants.id`, **`(tenant_id, shipment_id, ndr_event_id) → ndr_events(tenant_id, shipment_id, id)`**, `(tenant_id, shipment_id) → shipments(tenant_id, id)` | `UNIQUE (ndr_event_id)`, `UNIQUE (tenant_id, id)`, **`UNIQUE (tenant_id, ndr_event_id, id)`** | `(tenant_id, is_eval, started_at)` | `eval_tms_key_enc` encrypted secret; NDR guaranteed to belong to shipment |
+| 6 | `conversation_state` | Hot state & atomic row-lock target | `conversation_id` | `conversation_id → conversations.id` | — | `(state, owner)` | `CHECK reminder_count BETWEEN 0 AND 1`; `opt_out_confirmation_status` |
+| 7 | `messages` | Transcript + **transactional outbox** | `id` | `tenant_id → tenants.id`, **`(tenant_id, conversation_id) → conversations(tenant_id, id)`**, **`(tenant_id, suppression_id) → customer_suppressions(tenant_id, id)`** | partial `UQ (conversation_id, external_msg_id) WHERE external_msg_id IS NOT NULL`; **partial `UQ (conversation_id) WHERE message_purpose = 'OPT_OUT_CONFIRMATION'`** | `(conversation_id, created_at)`, `(conversation_id, dispatch_status)` | `body_raw` restricted PII; `CHECK` binds `suppression_id` strictly to `OPT_OUT_CONFIRMATION`; `CHECK` enforces `INBOUND` ⇒ `dispatch_status IS NULL`, outbound ⇒ `dispatch_status IS NOT NULL` |
+| 8 | `action_requests` | Revisioned idempotent TMS actions | `id` | `tenant_id → tenants.id`, `(tenant_id, ndr_event_id)`, **`(tenant_id, ndr_event_id, conversation_id) → conversations(tenant_id, ndr_event_id, id)`**, self-FK `(tenant_id, supersedes_action_id)` | `UNIQUE (idempotency_key)`, `UNIQUE (tenant_id, id)`, **`UNIQUE (tenant_id, id, payload_hash)`**, `UNIQUE (ndr_event_id, action_type, revision_no)`, `UNIQUE (ndr_event_id, business_intent_id)`, **partial `UQ (ndr_event_id, action_type) WHERE status IN ('PENDING','IN_PROGRESS','UNKNOWN')`**, **partial `UQ (ndr_event_id, action_type) WHERE is_current = true`** | `(status, updated_at)` | `payload_json` may hold validated address; `payload_hash` (64-hex SHA-256 CHECK), `verification_status` (`UNVERIFIED\|VERIFIED\|MISMATCH\|RECONCILED_FROM_READ`), `reconciliation_attempts >= 0`, `last_reconciled_at`, `error_code` |
+| 9 | `action_attempts` | Per-attempt TMS HTTP log | `id` | `tenant_id → tenants.id`, `(tenant_id, action_request_id)`, **`(tenant_id, action_request_id, payload_hash) → action_requests(tenant_id, id, payload_hash)`** (`RESTRICT`) | `UNIQUE (action_request_id, attempt_no)` | `(action_request_id)` | Zero raw PII/headers; `payload_hash` (64-hex SHA-256 CHECK bound to parent request); `CHECK http_status` `100–599` (or null); `CHECK latency_ms >= 0` (or null) |
+| 10 | `shipment_timeline` | Append-only PII-safe timeline | `id` | `tenant_id → tenants.id`, `(tenant_id, shipment_id)`, **`(tenant_id, shipment_id, ndr_event_id) → ndr_events(tenant_id, shipment_id, id)`** *(nullable `ndr_event_id` allowed)* | — | `(shipment_id, created_at)` | Summaries must remain PII-safe; NDR cannot belong to a different shipment |
+| 11 | `human_assignments` | Operator takeover/release history | `id` | `tenant_id → tenants.id`, `(tenant_id, conversation_id)` | **partial `UNIQUE (conversation_id) WHERE released_at IS NULL`** | *(backed by unique partial index)* | One active assignment per conversation; unlimited released history |
+| 12 | `background_jobs` | Durable Postgres job queue (`SKIP LOCKED`) | `id` | `tenant_id → tenants.id`, nullable `(tenant_id, conversation_id)` | **partial `UQ (tenant_id, dedup_key) WHERE status IN ('PENDING','RUNNING')`** | `(status, run_at)`, `(conversation_id, status)` | IDs only; `CHECK attempts <= max_attempts` |
+| 13 | `webhook_events` | Webhook audit & replay protection | `id` | `tenant_id → tenants.id` | partial `UQ (tenant_id, external_event_id) WHERE external_event_id IS NOT NULL` | `(received_at)`, `(ndr_id)` | Scrubbed minimal metadata |
+| 14 | `audit_logs` | Immutable security/compliance log | `id` | `tenant_id → tenants.id` | — | `(tenant_id, entity_type, entity_id, created_at)` | Zero raw PII or secrets |
+
+---
+
+## 2. Key Integrity & Data Protection Decisions
+
+1. **Database-enforced STOP suppression tenant integrity (`messages.tenant_id`):** Added `tenant_id` (`NOT NULL`) to `messages` so PostgreSQL declaratively enforces **both** `(tenant_id, conversation_id) → conversations(tenant_id, id)` and `(tenant_id, suppression_id) → customer_suppressions(tenant_id, id)` — eliminating any possibility of cross-tenant suppression references without triggers or relying solely on application queries. *(Trade-off: one extra 16-byte UUID column per message row in exchange for strict declarative relational isolation.)*
+2. **Shipment- & NDR-consistent composite FKs:** `ndr_events` exposes `UNIQUE (tenant_id, shipment_id, id)`, referenced by both `conversations` and `shipment_timeline` (`ndr_event_id` nullable on timeline under `MATCH SIMPLE`). `conversations` exposes `UNIQUE (tenant_id, ndr_event_id, id)`, referenced by `action_requests (tenant_id, ndr_event_id, conversation_id)`. PostgreSQL itself guarantees no cross-shipment NDR link on conversations/timeline and no cross-NDR conversation link on action requests.
+3. **Single active human assignment:** `uq_human_assignments_active_conversation` (`UNIQUE (conversation_id) WHERE released_at IS NULL`) guarantees at most one active takeover while preserving full released history.
+4. **Single current action revision:** `uq_action_requests_current_ndr_type` (`UNIQUE (ndr_event_id, action_type) WHERE is_current = true`) enforces at most one current revision per `(ndr_event_id, action_type)` while allowing unlimited historical (`is_current = false`, `SUPERSEDED`/`FAILED`) revisions. *(When superseding inside a transaction, flip the prior row to `is_current = false` before inserting the new row with `is_current = true`.)*
+5. **Tenant-scoped active job deduplication:** `uq_background_jobs_tenant_active_dedup_key` scopes active uniqueness to `(tenant_id, dedup_key)` so identical job keys (e.g., `poll_open_ndrs`) can coexist across tenants.
+6. **Outbox message nullability invariant:** `CHECK` enforces that `INBOUND` customer messages carry `dispatch_status IS NULL`, while all outbound message purposes require a non-NULL `dispatch_status`.
+7. **Redundant index removed:** Dropped `ix_customer_suppressions_tenant_phone_hash` because `UNIQUE (tenant_id, phone_hash)` already creates the exact composite B-tree index in PostgreSQL.
+
+## 3. Application-Level & Operational Requirements (NOT Enforced Solely by ORM Models)
+
+- **PII in JSONB and error fields:** PostgreSQL schemas cannot inspect arbitrary keys inside `JSONB` payloads (`collected_data`, `ai_meta_json`, `payload_json`, `metadata_json`, `diff_summary`, `items_json`) or free-text error columns (`background_jobs.last_error`, `action_attempts.error_code`). **Application-level validation and scrubbing are mandatory** before persisting these columns.
+- **Immutability of `shipment_timeline` and `audit_logs`:** Append-only and immutable behavior are **not** guaranteed solely by their SQLAlchemy models. Production/staging deployments must enforce immutability via restricted PostgreSQL database roles (`REVOKE UPDATE, DELETE`) and/or row-level triggers.
+- **`background_jobs` FK delete rule:** Uses `ondelete="RESTRICT"` because `tenant_id` is `NOT NULL` in the composite FK `(tenant_id, conversation_id)`.
+- **`*_enc` encryption & phone hashing (Subphase 2.1):** Implemented in [backend/app/core/crypto.py](../backend/app/core/crypto.py) — AES-256-GCM (`cryptography`) with 32-byte env key, fresh 12-byte CSPRNG nonce, versioned envelope, optional AAD, and `previous_keys` rotation; separate HMAC-SHA256 pepper with E.164 phone normalization.

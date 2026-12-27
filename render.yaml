@@ -1,0 +1,53 @@
+# Render Blueprint draft for the Assessment Website-Chat & Operator Console API.
+# NOTE: Autonomous background worker service is intentionally NOT defined here
+# while GAP-04 (real WhatsApp provider) and GAP-05 (per-tenant TMS resolver) remain open.
+services:
+  - type: web
+    name: dellivery-ndr-rescue-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    autoDeploy: false
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: ALLOW_UNVERIFIED_WEBHOOKS
+        value: "false"
+      - key: WORKER_REQUIRED_FOR_READINESS
+        value: "false"
+      - key: DB_USE_TRANSACTION_POOLER
+        value: "true"
+      - key: AI_ENABLED
+        value: "true"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      # Set "none" for direct cross-origin *.vercel.app <-> *.onrender.com operator cookies.
+      # Switch to "lax" if using a shared parent custom domain or Vercel same-origin /api rewrite proxy.
+      - key: SESSION_COOKIE_SAMESITE
+        value: "none"
+      - key: DATABASE_URL
+        sync: false
+      - key: OPERATOR_AUTH_SECRET
+        sync: false
+      - key: PII_ENCRYPTION_KEY
+        sync: false
+      - key: PII_ENCRYPTION_KEY_VERSION
+        value: v1
+      - key: PHONE_HMAC_PEPPER
+        sync: false
+      - key: PHONE_HMAC_PEPPER_VERSION
+        value: v1
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Optional platform-level allowlist (comma-separated operator UUIDs) for global
+      # is_eval=true eval viewer endpoints. Leave empty to fail closed (403).
+      # Ordinary tenant ADMIN access is NOT sufficient.
+      - key: EVAL_VIEWER_OPERATOR_IDS
+        sync: false

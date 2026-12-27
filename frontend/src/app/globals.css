@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Canvas & surfaces */
+    --background: 210 25% 97%;
+    --surface: 0 0% 100%;
+    --surface-subtle: 210 24% 94.5%;
+    --surface-foreground: 222 47% 11%;
+
+    /* Text hierarchy */
+    --foreground: 222 47% 11%;
+    --muted: 210 24% 94%;
+    --muted-foreground: 215 16% 42%;
+
+    /* Card aliases */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    /* Borders & focus */
+    --border: 214 24% 89%;
+    --border-strong: 214 22% 80%;
+    --ring: 221 72% 45%;
+
+    /* Primary action (restrained operations cobalt) */
+    --primary: 221 72% 45%;
+    --primary-hover: 221 72% 39%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary neutral surface */
+    --secondary: 210 24% 93%;
+    --secondary-foreground: 222 47% 15%;
+
+    /* Semantic statuses */
+    --success: 152 60% 34%;
+    --success-soft: 152 55% 94%;
+    --success-foreground: 152 62% 24%;
+
+    --warning: 32 82% 38%;
+    --warning-soft: 38 92% 94%;
+    --warning-foreground: 32 80% 26%;
+
+    --destructive: 0 72% 46%;
+    --destructive-soft: 0 78% 95%;
+    --destructive-foreground: 0 70% 34%;
+
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}

@@ -1,0 +1,81 @@
+"""Action revisions, preflight validation, executor, reconciler, and semantic verifier."""
+
+from app.services.actions.exceptions import (
+    ActionConflictError,
+    ActionFencingError,
+    ActionHashMismatchError,
+    ActionNotFoundError,
+    ActionPermissionError,
+    ActionPreflightError,
+    ActionServiceError,
+    ActionSuppressedError,
+    ActionValidationError,
+)
+from app.services.actions.executor import (
+    ActionExecutionResult,
+    ActionExecutor,
+    ExecutionOutcome,
+    PRE_SEND_ABORT_ERROR_CODES,
+    compute_lease_duration_seconds,
+)
+from app.services.actions.reconciler import (
+    ActionReconciler,
+    ClaimedReconciliation,
+    ManualResolutionCategory,
+    ManualResolutionResult,
+    ReconciliationConfig,
+    ReconciliationOutcome,
+    ReconciliationResult,
+)
+from app.services.actions.revisions import (
+    ActionPreflightValidator,
+    ActionRevisionCreator,
+    ActionRevisionResult,
+    PreflightResult,
+    check_competing_active_action,
+    generate_idempotency_key,
+    validate_and_canonicalize_action_payload,
+    validate_business_intent_id,
+)
+from app.services.actions.semantic_verifier import (
+    EvidenceSource,
+    SemanticVerificationResult,
+    verify_action_evidence,
+    verify_single_evidence,
+)
+
+__all__ = [
+    "ActionConflictError",
+    "ActionExecutionResult",
+    "ActionExecutor",
+    "ActionFencingError",
+    "ActionHashMismatchError",
+    "ActionNotFoundError",
+    "ActionPermissionError",
+    "ActionPreflightError",
+    "ActionPreflightValidator",
+    "ActionReconciler",
+    "ActionRevisionCreator",
+    "ActionRevisionResult",
+    "ActionServiceError",
+    "ActionSuppressedError",
+    "ActionValidationError",
+    "ClaimedReconciliation",
+    "EvidenceSource",
+    "ExecutionOutcome",
+    "ManualResolutionCategory",
+    "ManualResolutionResult",
+    "PRE_SEND_ABORT_ERROR_CODES",
+    "PreflightResult",
+    "ReconciliationConfig",
+    "ReconciliationOutcome",
+    "ReconciliationResult",
+    "SemanticVerificationResult",
+    "check_competing_active_action",
+    "compute_lease_duration_seconds",
+    "generate_idempotency_key",
+    "verify_action_evidence",
+    "verify_single_evidence",
+    "validate_and_canonicalize_action_payload",
+    "validate_business_intent_id",
+]
