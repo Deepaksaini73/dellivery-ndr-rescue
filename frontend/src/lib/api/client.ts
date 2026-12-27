@@ -119,6 +119,7 @@ export interface ApiClientConfig {
   baseUrl?: string;
   defaultTimeoutMs?: number;
   credentials?: RequestCredentials;
+  useSameOriginProxy?: boolean;
 }
 
 export interface InternalApiRequestOptions extends ApiRequestOptions {
@@ -144,6 +145,7 @@ export class ApiClient {
   private readonly baseUrlValid: boolean;
   private readonly defaultTimeoutMs: number;
   private readonly credentials: RequestCredentials;
+  private readonly useSameOriginProxy: boolean;
   private csrfToken: string | null = null;
   private onUnauthorized: (() => void) | null = null;
 
@@ -161,9 +163,12 @@ export class ApiClient {
         this.baseUrl = "";
         this.baseUrlValid = false;
       }
+      this.useSameOriginProxy = config.useSameOriginProxy ?? false;
     } else {
       this.baseUrl = appConfig.apiBaseUrl;
       this.baseUrlValid = appConfig.apiBaseUrlValid;
+      this.useSameOriginProxy =
+        config.useSameOriginProxy ?? appConfig.useSameOriginProxy;
     }
     this.defaultTimeoutMs =
       config.defaultTimeoutMs ?? appConfig.apiRequestTimeoutMs;
@@ -196,7 +201,11 @@ export class ApiClient {
       });
     }
 
-    const url = buildRequestUrl(this.baseUrl, path, options.query);
+    const effectiveBaseUrl =
+      this.useSameOriginProxy && typeof window !== "undefined"
+        ? window.location.origin
+        : this.baseUrl;
+    const url = buildRequestUrl(effectiveBaseUrl, path, options.query);
     const method = (options.method ?? "GET").toUpperCase();
     const headers = new Headers(options.headers);
     if (!headers.has("Accept")) {

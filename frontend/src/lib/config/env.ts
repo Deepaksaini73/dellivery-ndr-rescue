@@ -59,6 +59,11 @@ const resolvedApiBase = normalizeApiBaseUrl(
   process.env.NEXT_PUBLIC_API_BASE_URL,
 );
 
+const useSameOriginProxy =
+  process.env.NEXT_PUBLIC_USE_SAME_ORIGIN_PROXY === "true" ||
+  (process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PUBLIC_USE_SAME_ORIGIN_PROXY !== "false");
+
 export const appConfig = {
   appName: "Dellivery NDR Rescue",
   apiBaseUrl: resolvedApiBase.url,
@@ -66,4 +71,5 @@ export const appConfig = {
   apiBaseUrlUsesDefault: resolvedApiBase.usesDefault,
   apiRequestTimeoutMs: 30_000,
   demoBadgeEnabled: process.env.NEXT_PUBLIC_SHOW_DEMO_BADGE === "true",
+  useSameOriginProxy,
 } as const;

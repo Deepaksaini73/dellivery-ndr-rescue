@@ -184,4 +184,30 @@ describe("ApiClient cookies, CSRF, 401/403 & AbortSignal", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("routes requests through window.location.origin when useSameOriginProxy is enabled", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalWindow = globalThis.window;
+    const seenUrls = [];
+    globalThis.window = { location: { origin: "https://demo.vercel.app" } };
+    globalThis.fetch = async (url) => {
+      seenUrls.push(String(url));
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    };
+
+    try {
+      const client = new ApiClient({
+        baseUrl: "https://api.onrender.com",
+        useSameOriginProxy: true,
+      });
+      await client.get("/api/v1/auth/me", { skipAuthCallback: true });
+      assert.equal(seenUrls[0], "https://demo.vercel.app/api/v1/auth/me");
+    } finally {
+      globalThis.fetch = originalFetch;
+      globalThis.window = originalWindow;
+    }
+  });
 });
