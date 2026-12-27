@@ -1,10 +1,22 @@
 # Dellivery NDR Rescue — Submission & Live Demo Guide
 
-> **Use this at the top of your hackathon/FDE submission form** alongside your deployed Vercel frontend URL and Render backend URL.
+> **Live Deployment:**
+> - **Recommended Submission URL (Operator Login + highlighted `/chat` CTA):** `https://dellivery-ndr-rescue-orpin.vercel.app/login`
+> - **Customer AI Chat (public, no login):** `https://dellivery-ndr-rescue-orpin.vercel.app/chat`
+> - **Backend API (Render):** `https://dellivery-ndr-rescue-api-kglt.onrender.com` (`/ready` → `database_reachable: true`)
+> - **Database:** Supabase PostgreSQL (`20261226_0007 (head)`)
 
 ---
 
-## 1. Copy-Paste Summary for Your Submission Form
+## 1. Copy-Paste 3-Line Summary (max 600 chars)
+
+```text
+Built an AI NDR recovery agent (FastAPI, Next.js, PostgreSQL) that saves failed COD deliveries via a WhatsApp-style web chat (EN/HI/Hinglish + voice) for reschedules, address updates, prepaid links, and handoff.
+Hardened for unreliable TMS APIs with rate limiting, idempotent writes, UNKNOWN reconciliation, SKIP LOCKED jobs, a PII gate before Gemini, and race-free STOP suppression.
+Tested on 300 eval chats (205/300 Track B, 91/91 safe non-action, 0 safety/PII leaks) with an RBAC Ops Console for human takeover, safe timelines, and sandbox viewing.
+```
+
+## 2. Detailed Summary & Verified Metrics
 
 **Dellivery NDR Rescue** — Production-minded AI NDR recovery agent + multi-tenant Operations Console.
 
@@ -26,22 +38,25 @@
 - **Multi-action customer chat (`/chat`):** supports `PREPAID` → `ADDRESS_UPDATE` → `REATTEMPT` → `Talk to a human` in one session while blocking duplicate identical writes, acknowledging already-saved address fields, and honestly answering pincode-availability questions.
 
 ### Honest Scope & Limitations
-- **Operator dashboard uses an isolated Pilot Demo Dataset** (18 synthetic NDR scenarios across all states, languages, 1 `UNKNOWN` action, 2 `HUMAN_HANDOFF`, 2 `STOP`, 2 `RTO`), clearly badged as **`Pilot Demo Data (is_eval chats isolated)`**. Evaluator `/chat` runs live inside separate `is_eval = true` tenants and never pollutes live KPIs.
+- **Operator dashboard uses an isolated Pilot Demo Dataset** (20 synthetic NDR scenarios across all states, languages, 1 `UNKNOWN` action, 2 `HUMAN_HANDOFF`, 2 `STOP`, 2 `RTO`, 2 `CONTACT_PENDING`, 1 `FAILED`), clearly badged as **`Pilot Demo Data (is_eval chats isolated)`**. Evaluator `/chat` runs live inside separate `is_eval = true` tenants and never pollutes live KPIs.
 - **Background worker intentionally fails closed in staging/production (`GAP-04` / `GAP-05`)** until a real WhatsApp/SMS adapter and per-tenant TMS credential vault resolver are connected. Assessment `/api/eval/*` runs synchronously inside FastAPI.
 - **Tamil input** safely fails closed to `HUMAN_HANDOFF` rather than guessing.
 - **Payment completion** is never claimed from `PREPAID_PENDING` (only payment-link issuance).
 
 ---
 
-## 2. Evaluator Routes & Access
-- **Customer AI Chat (public, no login):** `https://<your-vercel-domain>/chat`
+## 3. Evaluator Routes & Access
+- **Customer AI Chat (public, no login):** `https://dellivery-ndr-rescue-orpin.vercel.app/chat`
   - Uses exact evaluator API contracts (`POST /api/eval/conversations`, `POST /api/eval/conversations/{id}/messages`).
   - Enter any synthetic AWB + evaluator TMS API key (stored strictly in memory; never in browser storage or URLs).
-- **Operator Console (requires provisioned account):** `https://<your-vercel-domain>/login`
+- **Operator Console (1-click Demo Admin button available):** `https://dellivery-ndr-rescue-orpin.vercel.app/login`
   - `/` — Operations Dashboard (KPIs, rates, latency, AI token cost, trends, breakdowns, allowlisted activity feed)
   - `/shipments` & `/shipments/[awb]` — NDR shipments & safe timeline
   - `/conversations` & `/conversations/[id]` — Takeover, operator reply, release to AI, and manual `UNKNOWN` action resolution
-  - **Provide your evaluator test account credentials in the submission form (never commit passwords to Git).**
+  - `/conversations?tab=eval` — Read-only `Sandbox / Eval Chats` viewer (ADMIN only)
+  - `/actions` — Recovery Actions queue
+  - `/settings` — System diagnostics & guardrails overview
+  - Root `/` automatically redirects unauthenticated visitors to `/login`.
 
 ---
 

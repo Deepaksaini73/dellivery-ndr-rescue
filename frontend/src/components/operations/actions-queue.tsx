@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InlineLoadingBar } from "@/components/ui/loading-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
 import {
@@ -173,6 +174,7 @@ export function ActionsQueueView() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <InlineLoadingBar loading={loading && Boolean(data)} label="Loading recovery actions…" />
           {loading && !data ? (
             <div className="space-y-2.5">
               <Skeleton className="h-10 w-full" />
@@ -184,7 +186,7 @@ export function ActionsQueueView() {
               No recovery actions match the selected filter.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className={loading ? "overflow-x-auto opacity-65 transition-opacity" : "overflow-x-auto"}>
               <table className="w-full min-w-[700px] text-left text-sm">
                 <thead className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>

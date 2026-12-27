@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InlineLoadingBar } from "@/components/ui/loading-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
 import {
@@ -85,6 +86,8 @@ export function SettingsOverviewView() {
           Refresh
         </Button>
       </header>
+
+      <InlineLoadingBar loading={loading} label="Refreshing system diagnostics…" />
 
       {error ? (
         <div

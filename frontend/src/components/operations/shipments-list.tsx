@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { InlineLoadingBar } from "@/components/ui/loading-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
 import { fetchShipments } from "@/lib/api/shipments";
@@ -291,6 +292,7 @@ export function ShipmentsListView() {
 
       <Card>
         <CardContent className="pt-5">
+          <InlineLoadingBar loading={loading && Boolean(data)} label="Filtering shipments…" />
           {loading && !data ? (
             <div className="space-y-2.5" aria-busy="true">
               {Array.from({ length: 6 }).map((_, i) => (

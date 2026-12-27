@@ -4,6 +4,18 @@
 
 ![Dellivery NDR Rescue System Architecture](docs/images/architecture-overview.jpg)
 
+## Live Deployment
+
+| Service | Platform | Live URL | Status |
+| --- | --- | --- | :---: |
+| **Operations Console & Customer Chat** | Vercel (Next.js 15) | [`https://dellivery-ndr-rescue-orpin.vercel.app`](https://dellivery-ndr-rescue-orpin.vercel.app) | Live |
+| **Customer AI Chat (Public)** | Vercel (`/chat`) | [`https://dellivery-ndr-rescue-orpin.vercel.app/chat`](https://dellivery-ndr-rescue-orpin.vercel.app/chat) | Live |
+| **Operator Login (1-Click Demo Admin)** | Vercel (`/login`) | [`https://dellivery-ndr-rescue-orpin.vercel.app/login`](https://dellivery-ndr-rescue-orpin.vercel.app/login) | Live |
+| **FastAPI Backend & Readiness** | Render (Docker) | [`https://dellivery-ndr-rescue-api-kglt.onrender.com/ready`](https://dellivery-ndr-rescue-api-kglt.onrender.com/ready) | Live (`database_reachable: true`) |
+| **Database** | Supabase PostgreSQL | Managed (`alembic head: 20261226_0007`) | Live |
+
+> *(Free-tier Render services may sleep when idle — the first request after sleep can take ~30–50s.)*
+
 ---
 
 ## Why This Is a Production-Minded FDE System (Not Just a Chatbot)
@@ -186,7 +198,7 @@ npm run build
 
 ## Honest Scope & Production Limitations
 
-- **Deployment:** Not yet cloud-deployed from this local workspace. Ready for manual rollout (Supabase → Render API → Vercel) via [docs/PHASE_5_3_DEPLOYMENT_COMPLETED.md](docs/PHASE_5_3_DEPLOYMENT_COMPLETED.md) and [docs/SUBMISSION_AND_DEMO_GUIDE.md](docs/SUBMISSION_AND_DEMO_GUIDE.md).
+- **Deployment:** Live on **Vercel** (`https://dellivery-ndr-rescue-orpin.vercel.app`), **Render Docker API** (`https://dellivery-ndr-rescue-api-kglt.onrender.com`), and **Supabase PostgreSQL** (`20261226_0007`). Free-tier Render cold starts may take ~30–50s after idle sleep. See [docs/PHASE_5_3_DEPLOYMENT_COMPLETED.md](docs/PHASE_5_3_DEPLOYMENT_COMPLETED.md) and [docs/SUBMISSION_AND_DEMO_GUIDE.md](docs/SUBMISSION_AND_DEMO_GUIDE.md).
 - **Background worker (`GAP-04` / `GAP-05`):** Intentionally fail-closed (`exit 1`) in `staging`/`production` until a real WhatsApp/SMS provider adapter and KMS/vault-backed per-tenant TMS credential resolver are wired. Assessment `/api/eval/*` runs synchronously inside FastAPI.
 - **TMS webhooks (`GAP-01`):** `POST /api/v1/webhooks/tms` returns `503` by default until the live webhook signing contract is verified.
 - **Tamil comprehension:** Conservatively fails closed to `HUMAN_HANDOFF` rather than guessing.

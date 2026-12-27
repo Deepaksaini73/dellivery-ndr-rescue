@@ -64,6 +64,6 @@ export const appConfig = {
   apiBaseUrl: resolvedApiBase.url,
   apiBaseUrlValid: resolvedApiBase.isValid,
   apiBaseUrlUsesDefault: resolvedApiBase.usesDefault,
-  apiRequestTimeoutMs: 10_000,
+  apiRequestTimeoutMs: 30_000,
   demoBadgeEnabled: process.env.NEXT_PUBLIC_SHOW_DEMO_BADGE === "true",
 } as const;

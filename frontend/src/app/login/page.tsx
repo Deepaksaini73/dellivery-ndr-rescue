@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Loader2, MessageSquare, PackageCheck, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2, MessageSquare, PackageCheck, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -216,23 +216,46 @@ export default function LoginPage() {
                   "Sign in"
                 )}
               </Button>
+
+              <div className="border-t border-border pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={submitting || !hydrated}
+                  onClick={() => {
+                    setEmail("admin@example.com");
+                    setPassword("pilotadmin123");
+                    setFieldErrors({});
+                    setSubmitError(null);
+                  }}
+                >
+                  <KeyRound className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Fill Demo Admin Credentials
+                </Button>
+                <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+                  Demo sandbox account for evaluator review (auto-fills form).
+                </p>
+              </div>
             </form>
           </CardContent>
         </Card>
 
-        <div className="rounded-lg border border-border bg-surface px-4 py-3 text-center">
-          <p className="text-xs text-muted-foreground">
-            Testing the customer WhatsApp-style recovery bot? Live{" "}
-            <span className="font-medium text-foreground">/chat</span> tests run in isolated{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-[11px]">is_eval</code> tenants so
-            they never mix with operator console KPIs.
+        <div className="rounded-xl border border-primary/25 bg-primary/5 px-4 py-3.5 text-center shadow-sm">
+          <p className="text-xs font-semibold text-foreground">
+            Try the live AI Recovery Bot (No Login Required)
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+            WhatsApp-style multilingual chat (EN / हिंदी / Hinglish + Voice) connected to the real
+            TMS sandbox in isolated <code className="rounded bg-surface px-1 py-0.5 text-[10px]">is_eval</code>{" "}
+            tenants.
           </p>
           <Link
             href="/chat"
-            className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-border-strong bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-95"
           >
-            <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            Open Customer Chat (/chat)
+            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+            Open Customer Chat (/chat) →
           </Link>
         </div>
 

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { InlineLoadingBar } from "@/components/ui/loading-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/errors";
 import {
@@ -161,6 +162,7 @@ export function EvalConversationsViewer() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <InlineLoadingBar loading={loading && Boolean(data)} label="Searching sandbox sessions…" />
           {error ? (
             <SectionError
               title="Could not load sandbox conversations"
@@ -198,7 +200,7 @@ export function EvalConversationsViewer() {
             />
           ) : (
             <div className="space-y-4">
-              <div className="overflow-x-auto">
+              <div className={loading ? "overflow-x-auto opacity-65 transition-opacity" : "overflow-x-auto"}>
                 <table className="w-full min-w-[780px] text-left text-xs">
                   <thead className="border-b border-border text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>

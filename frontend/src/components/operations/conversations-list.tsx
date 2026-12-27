@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InlineLoadingBar } from "@/components/ui/loading-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchConversations } from "@/lib/api/conversations";
 import { ApiError } from "@/lib/api/errors";
@@ -314,6 +315,7 @@ export function ConversationsListView() {
 
       <Card>
         <CardContent className="pt-5">
+          <InlineLoadingBar loading={loading && Boolean(data)} label="Filtering conversations…" />
           {loading && !data ? (
             <div className="space-y-2.5" aria-busy="true">
               {Array.from({ length: 6 }).map((_, i) => (

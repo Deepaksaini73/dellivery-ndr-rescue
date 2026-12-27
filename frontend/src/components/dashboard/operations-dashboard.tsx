@@ -11,6 +11,7 @@ import { PerformanceSection } from "@/components/dashboard/performance-section";
 import { TrendsSection } from "@/components/dashboard/trends-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { InlineLoadingBar } from "@/components/ui/loading-bar";
 import { ApiError } from "@/lib/api/errors";
 import { appConfig } from "@/lib/config/env";
 import {
@@ -412,6 +413,8 @@ export function OperationsDashboard() {
           ) : null}
         </div>
       </header>
+
+      <InlineLoadingBar loading={isAnyLoading} label="Refreshing dashboard metrics…" />
 
       <KpiCards
         state={overviewState}

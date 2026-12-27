@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, RefreshCw, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Loader2, MessageSquare, RefreshCw, ShieldAlert } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
@@ -33,16 +34,37 @@ export function ProtectedRoute({
   if (status === "loading" || status === "unauthenticated") {
     return (
       <div
-        className="space-y-4 py-4"
+        className="flex min-h-[60vh] flex-col items-center justify-center gap-3 py-12 text-center"
         role="status"
         aria-live="polite"
-        aria-label="Verifying session"
+        aria-label={status === "unauthenticated" ? "Redirecting to sign in" : "Verifying session"}
       >
-        <Skeleton className="h-7 w-56" />
-        <Skeleton className="h-4 w-80 max-w-full" />
-        <div className="grid gap-4 pt-2 sm:grid-cols-2">
-          <Skeleton className="h-32 w-full" />
-          <Skeleton className="h-32 w-full" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface shadow-sm">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">
+            {status === "unauthenticated"
+              ? "Redirecting to Operator Sign In…"
+              : "Connecting to Operations Console…"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {status === "unauthenticated"
+              ? "Taking you to /login"
+              : "First request after idle sleep can take a few seconds."}
+          </p>
+        </div>
+        {status === "unauthenticated" ? (
+          <Link
+            href="/login"
+            className="mt-1 text-xs font-medium text-primary hover:underline"
+          >
+            Go to /login now →
+          </Link>
+        ) : null}
+        <div className="w-full max-w-md space-y-2 pt-4">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="mx-auto h-3 w-3/4" />
         </div>
       </div>
     );
@@ -55,13 +77,24 @@ export function ProtectedRoute({
         title="Unable to verify session"
         description={
           errorMessage ??
-          "Could not reach the authentication service. Confirm the backend is running and try again."
+          "Could not reach the authentication service. The backend may be waking up — retry or head straight to sign in or Customer Chat."
         }
         action={
-          <Button variant="outline" size="sm" onClick={() => void refreshSession()}>
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Retry
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => void refreshSession()}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry
+            </Button>
+            <Link href="/login">
+              <Button size="sm">Go to Sign In</Button>
+            </Link>
+            <Link href="/chat">
+              <Button variant="outline" size="sm">
+                <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                Customer Chat
+              </Button>
+            </Link>
+          </div>
         }
       />
     );
